@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hafıza Oyunu</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #0a0a0f;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            color: white;
+        }
+
+        /* EKRANLAR */
+        .ekran { display: none; width: 100%; max-width: 420px; flex-direction: column; align-items: center; }
+        .ekran.aktif { display: flex; }
+
+        /* ANA MENU */
+        .logo { font-size: 42px; font-weight: 900; letter-spacing: 4px; margin: 40px 0 5px; background: linear-gradient(135deg, #7c6aff, #ff6ab0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo-alt { font-size: 11px; color: #444455; letter-spacing: 6px; margin-bottom: 50px; }
+
+        .menu-buton {
+            width: 100%;
+            padding: 18px;
+            border-radius: 14px;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+            transition: all 0.2s;
+        }
+
+        .menu-buton.birincil { background: linear-gradient(135deg, #7c6aff, #ff6ab0); color: white; }
+        .menu-buton.ikincil { background: #1a1a24; color: #7c6aff; border: 1px solid #7c6aff44; }
+        .menu-buton:hover { transform: translateY(-2px); opacity: 0.9; }
+
+        .parola-giris {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid #2a2a3a;
+            background: #1a1a24;
+            color: white;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            margin-bottom: 12px;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        /* OYUN EKRANI */
+        .ust-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            background: #1a1a24;
+            border-radius: 14px;
+            border: 1px solid #2a2a3a;
+        }
+
+        .seviye-yazi { font-size: 13px; color: #7c6aff; font-weight: 700; letter-spacing: 2px; }
+        .hamle-yazi { font-size: 13px; color: #555566; }
+        .hamle-sayi { color: white; font-weight: 700; }
+
+        .ilerleme {
+            width: 100%;
+            height: 4px;
+            background: #1a1a24;
+            border-radius: 2px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .ilerleme-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #7c6aff, #ff6ab0);
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+
+        .grid {
+            display: grid;
+            gap: 8px;
+            width: 100%;
+            max-width: 420px;
+            margin-bottom: 15px;
+        }
+
+        .kart {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.4s ease;
+        }
+
+        .kart.acik, .kart.eslesdi { transform: rotateY(180deg); }
+
+        .kart-on, .kart-arka {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .kart-on {
+            background: #1a1a24;
+            border: 1px solid #2a2a3a;
+        }
+
+        .kart-on::after {
+            content: '?';
+            font-size: 20px;
+            font-weight: 900;
+            color: #2a2a3a;
+        }
+
+        .kart-arka {
+            transform: rotateY(180deg);
+            font-size: 28px;
+            border: 2px solid transparent;
+        }
+
+        .kart.eslesdi .kart-arka {
+            border-color: #4ade8055;
+            box-shadow: 0 0 20px #4ade8033;
+        }
+
+        /* BÖLÜM SONU */
+        .bolum-sonu {
+            text-align: center;
+            padding: 30px 20px;
+        }
+
+        .harf-kutu {
+            width: 120px;
+            height: 120px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #7c6aff, #ff6ab0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 64px;
+            font-weight: 900;
+            margin: 20px auto;
+            box-shadow: 0 0 40px #7c6aff55;
+            animation: parlat 1.5s infinite;
+        }
+
+        @keyframes parlat {
+            0% { box-shadow: 0 0 20px #7c6aff55; }
+            50% { box-shadow: 0 0 60px #7c6affaa; }
+            100% { box-shadow: 0 0 20px #7c6aff55; }
+        }
+
+        .bolum-baslik { font-size: 13px; color: #555566; letter-spacing: 4px; margin-bottom: 5px; }
+        .bolum-seviye { font-size: 32px; font-weight: 900; margin-bottom: 5px; }
+        .bolum-mesaj { font-size: 14px; color: #888899; margin-bottom: 10px; }
+        .harf-aciklama { font-size: 13px; color: #7c6aff; letter-spacing: 2px; margin-bottom: 25px; }
+
+        .toplanan-harfler {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 25px;
+        }
+
+        .harf-rozet {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: #1a1a24;
+            border: 1px solid #7c6aff44;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 700;
+            color: #7c6aff;
+        }
+
+        /* ŞİFRE EKRANI */
+        .sifre-ekran { text-align: center; padding: 20px; }
+        .sifre-baslik { font-size: 36px; font-weight: 900; background: linear-gradient(135deg, #7c6aff, #ff6ab0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
+        .sifre-aciklama { font-size: 14px; color: #888899; line-height: 1.8; margin-bottom: 25px; }
+        .sifre-kutu { background: #1a1a24; border: 1px solid #7c6aff44; border-radius: 14px; padding: 20px; margin-bottom: 20px; }
+        .sifre-yazi { font-size: 13px; color: #7c6aff; letter-spacing: 3px; line-height: 2; word-break: break-all; }
+
+        /* TEBRİKLER EKRANI */
+        .tebrikler-ekran { text-align: center; padding: 20px; }
+
+        /* GENEL BUTON */
+        .aksiyon-buton {
+            width: 100%;
+            padding: 16px;
+            border-radius: 14px;
+            border: none;
+            background: linear-gradient(135deg, #7c6aff, #ff6ab0);
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            letter-spacing: 2px;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+
+        .aksiyon-buton:hover { transform: translateY(-2px); opacity: 0.9; }
+
+        .kucuk-buton {
+            padding: 12px 20px;
+            border-radius: 12px;
+            border: 1px solid #2a2a3a;
+            background: #1a1a24;
+            color: #888899;
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            margin-top: 8px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ANA MENÜ -->
+<div class="ekran aktif" id="menu-ekran">
+    <div class="logo">MEMORIA</div>
+    <div class="logo-alt">MEMORY GAME</div>
+    <button class="menu-buton birincil" onclick="oyunuBaslat()">YENİ OYUN BAŞLAT</button>
+    <button class="menu-buton ikincil" onclick="sezonDevam()">2. SEZONA GEÇ</button>
+    <input class="parola-giris" id="parola-giris" placeholder="Parola gir..." style="display:none">
+    <div id="parola-hata" style="color:#ff6ab0;font-size:13px;margin-top:-5px;display:none">Yanlış parola!</div>
+</div>
+
+<!-- OYUN EKRANI -->
+<div class="ekran" id="oyun-ekran">
+    <div class="ust-bar">
+        <div class="seviye-yazi" id="seviye-yazi">SEVİYE 1</div>
+        <div class="hamle-yazi">HAMLE: <span class="hamle-sayi" id="hamle-sayi">0</span></div>
+    </div>
+    <div class="ilerleme">
+        <div class="ilerleme-bar" id="ilerleme-bar" style="width:2%"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+</div>
+
+<!-- BÖLÜM SONU -->
+<div class="ekran" id="bolum-ekran">
+    <div class="bolum-sonu">
+        <div class="bolum-baslik">BÖLÜM TAMAMLANDI</div>
+        <div class="bolum-seviye" id="bolum-seviye-yazi"></div>
+        <div class="bolum-mesaj" id="bolum-mesaj"></div>
+        <div class="harf-kutu" id="harf-kutu"></div>
+        <div class="harf-aciklama">BU HARFI NOT AL!</div>
+        <div class="toplanan-harfler" id="toplanan-harfler"></div>
+        <button class="aksiyon-buton" id="devam-buton" onclick="sonrakiSeviye()">DEVAM ET</button>
+    </div>
+</div>
+
+<!-- ŞİFRE GİRİŞ EKRANI -->
+<div class="ekran" id="sifre-ekran">
+    <div class="sifre-ekran">
+        <div style="font-size:60px;margin:20px 0">🏆</div>
+        <div class="sifre-baslik">50. SEVİYE!</div>
+        <div class="sifre-aciklama">
+            Tüm seviyeleri tamamladın!<br>
+            Topladığın harflerden oluşan şifreyi gir:
+        </div>
+        <div class="sifre-kutu">
+            <div class="sifre-yazi" id="sifre-ipucu"></div>
+        </div>
+        <input class="parola-giris" id="sifre-giris" placeholder="Şifreyi gir...">
+        <button class="aksiyon-buton" onclick="sifreyiKontrolEt()">DOĞRULA</button>
+        <div id="sifre-hata" style="color:#ff6ab0;font-size:13px;margin-top:10px;display:none">Yanlış şifre! Harfleri tekrar kontrol et.</div>
+    </div>
+</div>
+
+<!-- TEBRİKLER EKRANI -->
+<div class="ekran" id="tebrik-ekran">
+    <div class="tebrikler-ekran">
+        <div style="font-size:70px;margin:30px 0">🎉</div>
+        <div class="sifre-baslik">TEBRİKLER!</div>
+        <div style="font-size:14px;color:#888899;line-height:2;margin:20px 0">
+            1. Sezon tamamlandı!<br>
+            2. Sezona başlamak için bu parolayı<br>
+            2. sezonun başlangıcında yazman gerekecek:
+        </div>
+        <div class="sifre-kutu">
+            <div class="sifre-yazi" style="font-size:16px;color:#4ade80;letter-spacing:4px">waar lamor gullis</div>
+        </div>
+        <button class="aksiyon-buton" onclick="anaMenue()">ANA MENÜYE DÖN</button>
+    </div>
+</div>
+
+<script>
+    // AYARLAR
+    const TOPLAM_SEVIYE = 50;
+    const SEZON2_PAROLA = "waar lamor gullis";
+
+    // Her bölüm sonu harfleri (50 harf)
+    const BOLUM_HARFLERI = [
+        'M','E','R','H','A','B','A','D','Ü','N',
+        'Y','A','B','E','N','H','A','F','I','Z',
+        'A','O','Y','U','N','U','N','U','S','T',
+        'A','D','A','Y','I','M','V','E','K','A',
+        'Z','A','N','D','I','M','T','E','B','R'
+    ];
+
+    // İKON SETLERİ
+    const ikonlar = [
+        {icon: '🔥', renk: '#ff4444', bg: '#2a1010'},
+        {icon: '⚡', renk: '#ffcc00', bg: '#2a2500'},
+        {icon: '💎', renk: '#00ccff', bg: '#001a2a'},
+        {icon: '🌙', renk: '#aa88ff', bg: '#1a1030'},
+        {icon: '🎯', renk: '#ff6644', bg: '#2a1508'},
+        {icon: '🚀', renk: '#44aaff', bg: '#081a2a'},
+        {icon: '🦋', renk: '#ff88cc', bg: '#2a0a1a'},
+        {icon: '🌊', renk: '#00ddaa', bg: '#002a20'},
+        {icon: '🎸', renk: '#ff9944', bg: '#2a1800'},
+        {icon: '🏆', renk: '#ffdd00', bg: '#2a2200'},
+        {icon: '🎪', renk: '#ff44aa', bg: '#2a0015'},
+        {icon: '🌺', renk: '#ff6688', bg: '#2a0a12'},
+        {icon: '🦊', renk: '#ff8833', bg: '#2a1400'},
+        {icon: '🐉', renk: '#44ff88', bg: '#0a2a15'},
+        {icon: '🎭', renk: '#aa44ff', bg: '#180a2a'},
+        {icon: '🌟', renk: '#ffee44', bg: '#2a2800'},
+        {icon: '🦁', renk: '#ffaa33', bg: '#2a1a00'},
+        {icon: '🎨', renk: '#ff55bb', bg: '#2a0818'},
+        {icon: '🌈', renk: '#55ddff', bg: '#082a30'},
+        {icon: '🎵', renk: '#bb55ff', bg: '#1a0830'},
+        {icon: '🦅', renk: '#88aaff', bg: '#080a2a'},
+        {icon: '🌴', renk: '#44dd66', bg: '#082a10'},
+        {icon: '🎲', renk: '#ff4466', bg: '#2a0810'},
+        {icon: '🦋', renk: '#ffaa88', bg: '#2a1508'},
+        {icon: '🌙', renk: '#aaccff', bg: '#08102a'},
+    ];
+
+    // OYUN DEĞİŞKENLERİ
+    let mevcutSeviye = 1;
+    let hamle = 0;
+    let acikKartlar = [];
+    let eslesenler = 0;
+    let kilitli = false;
+    let topladığıHarfler = [];
+
+    function seviyeAyarlari(seviye) {
+        if (seviye <= 1) return { kartSayisi: 9, sutun: 3 };
+        if (seviye <= 20) return { kartSayisi: 16, sutun: 4 };
+        return { kartSayisi: 25, sutun: 5 };
+    }
+
+    function ekranGoster(id) {
+        document.querySelectorAll('.ekran').forEach(e => e.classList.remove('aktif'));
+        document.getElementById(id).classList.add('aktif');
+    }
+
+    function oyunuBaslat() {
+        mevcutSeviye = 1;
+        hamle = 0;
+        topladığıHarfler = [];
+        seviyeyiYukle();
+        ekranGoster('oyun-ekran');
+    }
+
+    function seviyeyiYukle() {
+        const ayar = seviyeAyarlari(mevcutSeviye);
+        const ciftSayisi = ayar.kartSayisi % 2 === 0 ? ayar.kartSayisi / 2 : Math.floor(ayar.kartSayisi / 2);
+
+        acikKartlar = [];
+        eslesenler = 0;
+        hamle = 0;
+        kilitli = false;
+
+        document.getElementById('seviye-yazi').textContent = 'SEVİYE ' + mevcutSeviye;
+        document.getElementById('hamle-sayi').textContent = 0;
+        document.getElementById('ilerleme-bar').style.width = (mevcutSeviye / TOPLAM_SEVIYE * 100) + '%';
+
+        const grid = document.getElementById('grid');
+        grid.style.gridTemplateColumns = `repeat(${ayar.sutun}, 1fr)`;
+        grid.innerHTML = '';
+
+        const seciliIkonlar = ikonlar.slice(0, ciftSayisi);
+        let kartListesi = [...seciliIkonlar, ...seciliIkonlar];
+
+        // Tek kart varsa (9 veya 25 kart için)
+        if (ayar.kartSayisi % 2 !== 0) {
+            kartListesi.push(ikonlar[ciftSayisi]);
+        }
+
+        kartListesi = kartListesi.sort(() => Math.random() - 0.5);
+
+        kartListesi.forEach((ikon, index) => {
+            const kart = document.createElement('div');
+            kart.className = 'kart';
+            kart.dataset.ikon = ikon.icon;
+            kart.innerHTML = `
+                <div class="kart-on"></div>
+                <div class="kart-arka" style="background:${ikon.bg};border-color:${ikon.renk}44;box-shadow:0 0 15px ${ikon.renk}22;font-size:${ayar.sutun === 5 ? '22px' : '28px'}">${ikon.icon}</div>
+            `;
+            kart.addEventListener('click', kartaTikla);
+            grid.appendChild(kart);
+        });
+    }
+
+    function kartaTikla(e) {
+        const kart = e.currentTarget;
+        if (kilitli || kart.classList.contains('acik') || kart.classList.contains('eslesdi')) return;
+
+        kart.classList.add('acik');
+        acikKartlar.push(kart);
+
+        if (acikKartlar.length === 2) {
+            hamle++;
+            document.getElementById('hamle-sayi').textContent = hamle;
+            kontrol();
+        }
+    }
+
+    function kontrol() {
+        kilitli = true;
+        const [k1, k2] = acikKartlar;
+
+        if (k1.dataset.ikon === k2.dataset.ikon) {
+            k1.classList.add('eslesdi');
+            k2.classList.add('eslesdi');
+            k1.classList.remove('acik');
+            k2.classList.remove('acik');
+            eslesenler++;
+            acikKartlar = [];
+            kilitli = false;
+
+            const ayar = seviyeAyarlari(mevcutSeviye);
+            const hedef = Math.floor(ayar.kartSayisi / 2);
+
+            if (eslesenler >= hedef) {
+                setTimeout(bolumBitti, 600);
+            }
+        } else {
+            setTimeout(() => {
+                k1.classList.remove('acik');
+                k2.classList.remove('acik');
+                acikKartlar = [];
+                kilitli = false;
+            }, 900);
+        }
+    }
+
+    function bolumBitti() {
+        const harf = BOLUM_HARFLERI[mevcutSeviye - 1];
+        topladığıHarfler.push(harf);
+
+        document.getElementById('bolum-seviye-yazi').textContent = 'SEVİYE ' + mevcutSeviye + ' TAMAMLANDI!';
+        document.getElementById('bolum-mesaj').textContent = hamle + ' hamlede bitirdin!';
+        document.getElementById('harf-kutu').textContent = harf;
+
+        const harfler = document.getElementById('toplanan-harfler');
+        harfler.innerHTML = topladığıHarfler.map(h => `<div class="harf-rozet">${h}</div>`).join('');
+
+        if (mevcutSeviye >= TOPLAM_SEVIYE) {
+            document.getElementById('devam-buton').textContent = 'ŞİFREYİ GİR';
+            document.getElementById('devam-buton').onclick = sifreEkranı;
+        } else {
+            document.getElementById('devam-buton').textContent = 'DEVAM ET →';
+            document.getElementById('devam-buton').onclick = sonrakiSeviye;
+        }
+
+        ekranGoster('bolum-ekran');
+    }
+
+    function sonrakiSeviye() {
+        mevcutSeviye++;
+        seviyeyiYukle();
+        ekranGoster('oyun-ekran');
+    }
+
+    function sifreEkranı() {
+        const sifre = topladığıHarfler.join('');
+        document.getElementById('sifre-ipucu').textContent = sifre;
+        ekranGoster('sifre-ekran');
+    }
+
+    function sifreyiKontrolEt() {
+        const girilen = document.getElementById('sifre-giris').value.trim().toUpperCase();
+        const dogru = topladığıHarfler.join('').toUpperCase();
+
+        if (girilen === dogru) {
+            document.getElementById('sifre-hata').style.display = 'none';
+            ekranGoster('tebrik-ekran');
+        } else {
+            document.getElementById('sifre-hata').style.display = 'block';
+        }
+    }
+
+    function sezonDevam() {
+        const giris = document.getElementById('parola-giris');
+        const hata = document.getElementById('parola-hata');
+
+        if (giris.style.display === 'none') {
+            giris.style.display = 'block';
+            giris.focus();
+        } else {
+            if (giris.value.trim().toLowerCase() === SEZON2_PAROLA) {
+                hata.style.display = 'none';
+                alert('2. Sezon yakında geliyor! 🚀');
+            } else {
+                hata.style.display = 'block';
+            }
+        }
+    }
+
+    function anaMenue() {
+        ekranGoster('menu-ekran');
+    }
+</script>
+
+</body>
+</html>
